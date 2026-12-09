@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "counting_rules_version": 2,
+  "counting_rules": "per-instantiation-v2",
+  "project": "sfwa/mcu-strtab",
+  "suite": "unit",
+  "toolchain": "clang",
+  "mcdc_enabled": true,
+  "statement_policy": "per-instantiation",
+  "branch_policy": "per-instantiation",
+  "mcdc_policy": "per-instantiation",
+  "git_commit": null,
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "llvm_cov": "Apple LLVM version 21.0.0",
+  "primary_config": "default",
+  "configs": {
+    "default": {
+      "description": "Full host test suite covering RawPacked, ByteToken, Auto encoding/lookup, compile-time + runtime builder, and all robustness boundaries",
+      "defines": [],
+      "ldflags": [],
+      "totals": {
+        "regions": {
+          "count": 1067,
+          "covered": 1067,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "functions": {
+          "count": 74,
+          "covered": 74,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "instantiations": {
+          "count": 256,
+          "covered": 256,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "lines": {
+          "count": 2158,
+          "covered": 2158,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "branches": {
+          "count": 536,
+          "covered": 536,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "mcdc": {
+          "count": 77,
+          "covered": 77,
+          "missed": 0,
+          "percent": 100.0
+        }
+      },
+      "files": [
+        {
+          "file": "include/mcu_strtab/builder.hpp",
+          "regions": {
+            "count": 369,
+            "covered": 369,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "functions": {
+            "count": 25,
+            "covered": 25,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "instantiations": {
+            "count": 25,
+            "covered": 25,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "lines": {
+            "count": 568,
+            "covered": 568,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "branches": {
+            "count": 278,
+            "covered": 278,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "mcdc": {
+            "count": 43,
+            "covered": 43,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "mcdc_decisions": {
+            "total": 21,
+            "fully_covered": 21,
+            "partially_covered": 0,
+            "uncovered": 0
+          }
+        },
+        {
+          "file": "include/mcu_strtab/runtime.hpp",
+          "regions": {
+            "count": 10,
+            "covered": 10,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "functions": {
+            "count": 2,
+            "covered": 2,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "instantiations": {
+            "count": 2,
+            "covered": 2,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "lines": {
+            "count": 14,
+            "covered": 14,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "branches": {
+            "count": 6,
+            "covered": 6,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "mcdc": {
+            "count": 2,
+            "covered": 2,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "mcdc_decisions": {
+            "total": 1,
+            "fully_covered": 1,
+            "partially_covered": 0,
+            "uncovered": 0
+          }
+        },
+        {
+          "file": "include/mcu_strtab/strtab.hpp",
+          "regions": {
+            "count": 395,
+            "covered": 395,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "functions": {
+            "count": 22,
+            "covered": 22,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "instantiations": {
+            "count": 198,
+            "covered": 198,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "lines": {
+            "count": 1187,
+            "covered": 1187,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "branches": {
+            "count": 60,
+            "covered": 60,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "mcdc": {
+            "count": 2,
+            "covered": 2,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "mcdc_decisions": {
+            "total": 1,
+            "fully_covered": 1,
+            "partially_covered": 0,
+            "uncovered": 0
+          }
+        },
+        {
+          "file": "src/runtime.cpp",
+          "regions": {
+            "count": 293,
+            "covered": 293,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "functions": {
+            "count": 25,
+            "covered": 25,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "instantiations": {
+            "count": 31,
+            "covered": 31,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "lines": {
+            "count": 389,
+            "covered": 389,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "branches": {
+            "count": 192,
+            "covered": 192,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "mcdc": {
+            "count": 30,
+            "covered": 30,
+            "missed": 0,
+            "percent": 100.0
+          },
+          "mcdc_decisions": {
+            "total": 12,
+            "fully_covered": 12,
+            "partially_covered": 0,
+            "uncovered": 0
+          }
+        }
+      ],
+      "mcdc_decisions_summary": {
+        "total": 35,
+        "fully_covered": 35,
+        "partially_covered": 0,
+        "uncovered": 0
+      }
+    }
+  }
+}

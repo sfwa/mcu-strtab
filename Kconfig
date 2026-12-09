@@ -1,0 +1,11 @@
+menu "sfwa/mcu-strtab"
+
+config MCU_STRTAB_ENABLE
+    bool "Enable sfwa/mcu-strtab compile-time MCU string table"
+    default y
+    help
+      Provides compile-time dictionary-packed string tables (RawPacked and
+      ByteToken with automatic total-Flash selection) and zero-heap runtime
+      compare/lookup/decode primitives in C++17.
+
+endmenu

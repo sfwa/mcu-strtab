@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    uses: sfwa/qa/.github/workflows/embedded-qa.yml@v0.3.0
+    with:
+      coverage_configs: '["default"]'
+      scorecard_fail_on_missing: true
+
+  badges:
+    needs: qa
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.qa.result != 'cancelled' && needs.qa.result != 'skipped' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: sfwa/qa/.github/workflows/publish-badges.yml@v0.3.0
+    with:
+      qa_result: ${{ needs.qa.result }}
+
+  esp32:
+    name: ESP-IDF build (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    container:
+      image: espressif/idf:v5.4
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32s3, esp32c6]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pack ESP-IDF component manifest
+        if: matrix.target == 'esp32s3'
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          . "$IDF_PATH/export.sh"
+          compote component pack --name mcu-strtab --dest-dir /tmp/compote-dist
+
+      - name: Build ESP-IDF smoke application
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          . "$IDF_PATH/export.sh"
+          app_dir=/tmp/esp32-smoke
+          rm -rf "$app_dir"
+          mkdir -p "$app_dir/main"
+          cat > "$app_dir/CMakeLists.txt" <<'EOF'
+          cmake_minimum_required(VERSION 3.16)
+          include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+          project(mcu_strtab_esp32_smoke)
+          EOF
+          cat > "$app_dir/main/CMakeLists.txt" <<'EOF'
+          idf_component_register(SRCS "main.cpp" INCLUDE_DIRS ".")
+          EOF
+          cat > "$app_dir/main/idf_component.yml" <<EOF
+          dependencies:
+            sfwa/mcu-strtab:
+              override_path: "${GITHUB_WORKSPACE}"
+          EOF
+          cat > "$app_dir/main/main.cpp" <<'EOF'
+          #include <array>
+          #include <cstdio>
+          #include <string_view>
+          #include "mcu_strtab/strtab.hpp"
+
+          struct DemoParams {
+            static constexpr std::array<std::string_view, 4> names = {{
+                "SYS_ID", "SYS_MODE", "SERVO1_MIN", "SERVO2_MIN",
+            }};
+          };
+
+          using DemoTable = mcu_strtab::AutoStringTable<DemoParams>;
+
+          extern "C" void app_main(void) {
+            const uint16_t id = DemoTable::find("SERVO2_MIN");
+            std::array<char, 32> buf{};
+            const size_t n = DemoTable::decode(id, buf.data(), buf.size());
+            std::printf("id=%u name=%s len=%zu\n", static_cast<unsigned>(id), buf.data(), n);
+          }
+          EOF
+          cd "$app_dir"
+          idf.py set-target "${{ matrix.target }}"
+          idf.py build
+
+  version:
+    name: Version header, CMake package, registry manifests and release tag agree
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y g++ cmake python3
+
+      - name: Build, install, and test CMake consumers (subdirectory and installed)
+        run: |
+          cmake -S . -B build-pkg -DCMAKE_BUILD_TYPE=Release -DMCU_STRTAB_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install"
+          cmake --build build-pkg --parallel
+          cmake --install build-pkg
+          test -f "$GITHUB_WORKSPACE/install/share/licenses/mcu_strtab/LICENSE"
+          cmake -S cmake/test -B build-consumer -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-consumer --parallel
+          ctest --test-dir build-consumer --output-on-failure
+          cmake -S cmake/test/installed -B build-installed -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/install"
+          cmake --build build-installed --parallel
+          ctest --test-dir build-installed --output-on-failure
+
+      - name: Check registry manifests, CITATION.cff, release tag and CHANGELOG section
+        run: |
+          version=$(sed -n 's/^#define MCU_STRTAB_VERSION_STRING "\(.*\)"$/\1/p' include/mcu_strtab/version.hpp)
+          echo "Version header: $version"
+          python3 - "$version" <<'PY'
+          import json, re, sys
+          expected = sys.argv[1]
+          with open("library.json", encoding="utf-8") as f:
+              pio = json.load(f)
+          if pio.get("version") != expected:
+              sys.exit(f"library.json version {pio.get('version')!r} != {expected!r}")
+          for fname in ("idf_component.yml", "CITATION.cff"):
+              with open(fname, encoding="utf-8") as f:
+                  text = f.read()
+              m = re.search(r'^version:\s*"?([^"\s]+)"?\s*$', text, re.MULTILINE)
+              if not m or m.group(1) != expected:
+                  sys.exit(f"{fname} version {m.group(1) if m else None!r} != {expected!r}")
+          PY
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} does not match MCU_STRTAB_VERSION_STRING ${version}"
+              exit 1
+            fi
+            awk -v heading="## [${version}]" 'index($0, heading) == 1 { found = 1 } END { exit !found }' CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for ${version}"; exit 1; }
+          fi

@@ -1,0 +1,40 @@
+version: "1.0.0-dev"
+description: >-
+  Compile-time dictionary-packed C++17 string table for bare-metal MCUs with
+  automatic Flash-optimal encoding selection (RawPacked vs. ByteToken), zero
+  heap allocation, zero static RAM, and streaming O(log N) wire lookup.
+license: "MIT"
+url: "https://github.com/sfwa/mcu-strtab"
+repository: "https://github.com/sfwa/mcu-strtab.git"
+issues: "https://github.com/sfwa/mcu-strtab/issues"
+maintainers:
+  - "Ben Dyer"
+tags:
+  - "string-table"
+  - "compression"
+  - "constexpr"
+  - "mavlink"
+  - "dronecan"
+  - "embedded"
+  - "cpp17"
+dependencies:
+  idf:
+    version: ">=5.0.0"
+files:
+  exclude:
+    - ".github/**"
+    - ".sfwa-qa.toml"
+    - ".clang-tidy"
+    - ".clang-format"
+    - "CHANGELOG.md"
+    - "CITATION.cff"
+    - "CONTRIBUTING.md"
+    - "RELEASING.md"
+    - "benchmarks/**"
+    - "cmake/**"
+    - "docs/**"
+    - "examples/**"
+    - "library.json"
+    - "spec/**"
+    - "tests/**"
+    - "zephyr/**"

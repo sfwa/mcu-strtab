@@ -1,0 +1,7 @@
+menuconfig SFWA_MCU_STRTAB
+    bool "sfwa/mcu-strtab compile-time dictionary-packed MCU string table"
+    depends on CPP
+    help
+      Enable the sfwa/mcu-strtab C++17 compile-time dictionary-packed string
+      table library (RawPacked, ByteToken, Auto encoding/lookup selection,
+      zero heap allocation, and zero static RAM).

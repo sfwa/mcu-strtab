@@ -1,0 +1,220 @@
+# Requirements specification for sfwa/mcu-strtab (DO-178C Table A-3/A-4/A-5/A-7).
+schema_version = 1
+
+# ---------------------------------------------------------------------------
+# High-Level Requirements (HLRs)
+# ---------------------------------------------------------------------------
+
+[[requirement]]
+id = "REQ-STRTAB-HLR-001"
+level = "HLR"
+title = "Deterministic 32-bit FNV-1a byte hashing"
+text = "The library shall provide a constexpr, noexcept 32-bit FNV-1a hash function over arbitrary byte spans and std::string_view values that produces identical results at compile time and runtime without dereferencing null pointers."
+rationale = "Compile-time candidate indexing, duplicate hash-collision detection, and runtime HashBinary lookups must compute identical unsigned 32-bit hashes across host and target architectures."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+spec_ref = "include/mcu_strtab/runtime.hpp"
+
+[[requirement]]
+id = "REQ-STRTAB-HLR-002"
+level = "HLR"
+title = "RawPacked string comparison, equality, and bounded decoding"
+text = "The library shall support a contiguous NUL-less RawPacked storage format backed by uint16_t byte offsets, providing zero-allocation unsigned-byte 3-way comparison, equality checking, and bounded NUL-terminated decoding."
+rationale = "RawPacked eliminates pointer arrays and trailing NUL bytes while beating dictionary compression in total Flash on small or low-repetition registries."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+spec_ref = "include/mcu_strtab/runtime.hpp"
+
+[[requirement]]
+id = "REQ-STRTAB-HLR-003"
+level = "HLR"
+title = "ByteToken dictionary-compressed streaming comparison, equality, and bounded decoding"
+text = "The library shall support a byte-aligned ByteToken storage format with a leading-bit raw bypass (byte[0] < 0x80), mode prefix (0x80), up to 127 dictionary substring tokens (0x81..0xFF), and 0x7F escaping for 0x7F and non-ASCII/UTF-8 bytes (>= 0x80), providing zero-allocation streaming 3-way comparison, equality checking, and bounded NUL-terminated decoding."
+rationale = "MAVLink and DroneCAN parameter registries exhibit high prefix and substring repetition; ByteToken achieves ~35-50% Flash savings on medium-to-large registries while streaming comparisons directly against wire buffers with O(1) stack."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+spec_ref = "include/mcu_strtab/runtime.hpp"
+
+[[requirement]]
+id = "REQ-STRTAB-HLR-004"
+level = "HLR"
+title = "Deterministic lookup over Linear, LexBinary, and HashBinary indices"
+text = "The library shall support Linear scan, lexicographic binary search (LexBinary with 8-bit or 16-bit ID arrays), and FNV-1a hash binary search with full string equality verification (HashBinary with 8-bit or 16-bit ID arrays) over both RawPacked and ByteToken tables."
+rationale = "Different registry sizes and Flash/CPU trade-offs require selectable lookup indices ranging from 0 B index overhead (Linear) to O(log N) binary search (LexBinary / HashBinary)."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+spec_ref = "include/mcu_strtab/runtime.hpp"
+
+[[requirement]]
+id = "REQ-STRTAB-HLR-005"
+level = "HLR"
+title = "Compile-time substring dictionary mining, exact 1D DP encoding, and table packing"
+text = "The library shall provide constexpr, bounded-memory builder functions that mine a ByteToken substring dictionary from registered string groups, encode each string via exact 1D dynamic programming with leading-bit raw bypass, pack RawPacked and ByteToken .rodata arrays, and build lexicographic and hash indices with duplicate and collision detection."
+rationale = "Performing dictionary generation and table packing entirely in constexpr C++17 eliminates external code generators while guaranteeing reproducible, deterministic .rodata layouts."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+spec_ref = "include/mcu_strtab/builder.hpp"
+
+[[requirement]]
+id = "REQ-STRTAB-HLR-006"
+level = "HLR"
+title = "Multi-group CompiledStringTable assembly with automatic encoding and lookup selection"
+text = "The library shall provide a CompiledStringTable template (and AutoStringTable alias) that merges constexpr group name arrays into an immutable .rodata table, selects Encoding::Auto by exact total Flash cost and Lookup::Auto by entry count, enforces compile-time uniqueness and bounds checks via static_assert, and exposes compile-time group_offset<Group>() plus runtime compare, equals, find, and decode APIs."
+rationale = "Subsystems can declare parameter schemas independently in headers while a single translation unit merges them into a Flash-optimal table with zero leaked raw string literals."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+spec_ref = "include/mcu_strtab/strtab.hpp"
+
+# ---------------------------------------------------------------------------
+# Low-Level Requirements (LLRs)
+# ---------------------------------------------------------------------------
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-001"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-001"
+title = "FNV-1a 32-bit pointer/length and string_view overloads (fnv1a_32)"
+text = "fnv1a_32(data, len) and fnv1a_32(sv) shall initialize the accumulator to 2166136261U, return the offset basis immediately when data == nullptr or len == 0, and otherwise XOR each byte as uint8_t followed by unsigned 32-bit multiplication by 16777619U."
+rationale = "Standard FNV-1a 32-bit test vectors and unsigned byte promotion guarantee identical hash outputs regardless of whether plain char is signed or unsigned."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-002"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-002"
+title = "RawPacked 3-way comparison and equality (raw_compare, raw_equals)"
+text = "raw_compare(view, id, wire, wire_len) shall return -1 if view.data == nullptr, view.offsets == nullptr, id >= view.count, or offsets[id] > offsets[id + 1]; treat wire == nullptr as zero wire length; compare entry and wire bytes as unsigned uint8_t returning -1, 0, or +1 with length tie-breaking; and raw_equals shall return true iff raw_compare returns 0."
+rationale = "Unsigned byte ordering matches lexicographic index construction and protects against out-of-range IDs, null pointers, and corrupted offset tables."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-003"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-002"
+title = "RawPacked bounded NUL-terminated decode (raw_decode)"
+text = "raw_decode(view, id, out, out_cap) shall copy up to (out_cap - 1) bytes into out, write a terminating NUL byte whenever out != nullptr and out_cap > 0, return the full logical entry length (even on truncation or when out == nullptr or out_cap == 0), and return 0 with NUL termination on invalid view, out-of-range id, or inverted offsets."
+rationale = "Bounded snprintf-style decoding prevents buffer overruns on fixed-size stack buffers during MAVLink/DroneCAN parameter enumeration."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-004"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-003"
+title = "ByteToken streaming 3-way comparison and equality (byte_token_compare, byte_token_equals)"
+text = "byte_token_compare(view, id, wire, wire_len) shall validate view pointers, id < count, and begin <= end; handle empty slices (begin == end), leading-bit raw bypass (byte[0] < 0x80), optional 0x80 mode prefix, dictionary token expansion (0x81..0xFF with bounds validation against dict_chars/dict_offsets/dict_count and db <= de), literal bytes (0x00..0x7E), and 0x7F escape sequences (rejecting truncated trailing 0x7F); compare bytes as unsigned uint8_t returning -1, 0, or +1; and byte_token_equals shall return true iff byte_token_compare returns 0."
+rationale = "Streaming comparison avoids allocating temporary decode buffers while maintaining memory safety even under malformed views or corrupted streams."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-005"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-003"
+title = "ByteToken bounded NUL-terminated decode (byte_token_decode)"
+text = "byte_token_decode(view, id, out, out_cap) shall expand empty, raw-bypass, mode-prefixed, dictionary-token, literal, and 0x7F-escaped streams into out[0..out_cap) with NUL termination whenever out != nullptr and out_cap > 0, return the full logical length even when truncated, and return 0 with NUL termination if any view pointer, id, offset ordering, dictionary token index, or escape sequence is invalid."
+rationale = "Provides exact round-trip string enumeration into caller-owned fixed buffers with deterministic truncation and malformed-stream rejection."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-006"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-004"
+title = "Linear scan lookup (find_linear)"
+text = "find_linear(view, wire, wire_len) for both RawTableView and ByteTokenTableView shall iterate entry IDs 0..count-1 using streaming equality checks and return the first matching ID or kNotFound (0xFFFF) when no entry matches."
+rationale = "Eliminates index Flash overhead completely for small registries while exiting early on first mismatched byte."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-007"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-004"
+title = "Lexicographic binary search lookup (find_lex_binary_u8, find_lex_binary_u16)"
+text = "find_lex_binary_u8 and find_lex_binary_u16 for both RawTableView and ByteTokenTableView shall return kNotFound if sorted_ids == nullptr, and otherwise execute overflow-free binary search (mid = lo + ((hi - lo) >> 1)) using 3-way unsigned comparison, returning the matching ID or kNotFound."
+rationale = "Provides O(log N) lookup with only 1 B/entry (N <= 255) or 2 B/entry (N > 255) of .rodata index overhead."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-008"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-004"
+title = "Hash binary search lookup with equality verification (find_hash_binary_u8, find_hash_binary_u16)"
+text = "find_hash_binary_u8 and find_hash_binary_u16 for both RawTableView and ByteTokenTableView shall return kNotFound if sorted_hashes == nullptr or sorted_ids == nullptr, search sorted 32-bit FNV-1a hashes via overflow-free binary search, verify the candidate ID with full string equality, and return the ID iff equal or kNotFound otherwise."
+rationale = "Provides fast integer-only binary search while guaranteeing zero false positives when an unregistered wire string collides with a stored 32-bit FNV-1a hash."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-009"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-005"
+title = "Constexpr character classification, comparison, ordering, and uniqueness checks"
+text = "is_ascii_alpha, is_ascii_digit, cmp_sv, max_string_len, build_lex_order_into, has_no_duplicates, build_sorted_hashes_into, and has_no_hash_collisions shall operate strictly via unsigned byte comparisons and deterministic insertion sort, detecting duplicate strings and duplicate 32-bit FNV-1a hashes accurately."
+rationale = "Provides deterministic, allocation-free compile-time indexing and safety assertions."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-010"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-005"
+title = "Three-pass constexpr substring dictionary miner (build_dictionary)"
+text = "build_dictionary(names, count) shall safely handle null/empty inputs and inputs exceeding kMaxMineStrings (1024), extract structural candidates across underscore and alpha/digit boundaries with bounded capacity (kMaxCuts=32, kMaxCands=768, kMaxOccs=4096, kMaxTokens=127, kMaxTokenLen=16, kMaxMinePos=64), greedily select non-overlapping tokens maximizing net Flash savings, recount exact-DP usage, sort hottest-first (breaking ties by token length), prune non-paying tokens, and build the first-byte lookup index."
+rationale = "Produces high-compression dictionaries for underscore-delimited parameter names within Clang's default constexpr step limit without heap allocation."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-011"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-005"
+title = "Exact 1D DP ByteToken encoder, metrics measurement, and .rodata packers"
+text = "dp_encode_one shall compute the minimum-byte ByteToken parse for strings up to kMaxStrLen (96), fall back to raw bypass for empty strings, strings exceeding kMaxStrLen, or strings with s[0] < 0x80 whose raw length <= encoded length, and force encoded mode (with 0x80 prefix and 0x7F escaping) when s[0] >= 0x80; measure_raw, measure_byte_token, pack_raw_into, and pack_byte_token_into shall compute exact .rodata sizes and emit matching flat byte and offset arrays."
+rationale = "Guarantees minimum encoded size per string, lossless round-trip of ASCII and arbitrary UTF-8/0x7F bytes, and exact agreement between size measurements and packed storage."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-012"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-006"
+title = "Automatic encoding and lookup policy selection (select_encoding, select_lookup, compute_index_rodata_bytes, finalize_table_metrics)"
+text = "select_encoding shall return explicit RawPacked/ByteToken overrides unchanged and under Encoding::Auto select ByteToken iff dict_tokens > 0 and (byte_token_rodata_bytes + code_overhead_bytes) < raw_rodata_bytes; select_lookup shall return explicit overrides unchanged and under Lookup::Auto select Linear for count <= 24 and LexBinary for count > 24; compute_index_rodata_bytes and finalize_table_metrics shall compute exact storage, index, total .rodata bytes, and uint16_t offset fit flags."
+rationale = "Eliminates manual algorithm tuning by automatically selecting the smallest total-Flash encoding and optimal lookup strategy for any registered string set."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+[[requirement]]
+id = "REQ-STRTAB-LLR-013"
+level = "LLR"
+parent = "REQ-STRTAB-HLR-006"
+title = "CompiledStringTable compile-time merging, static assertions, and public query API"
+text = "CompiledStringTable<Enc, Mode, Groups...> shall concatenate all Groups::names at compile time without emitting raw string pointers into .rodata, enforce non-empty count <= 65534, max_name_len <= 96, no duplicates, no 32-bit FNV-1a collisions, and uint16_t offset bounds via static_assert, select uint8_t IDs when count <= 255 and uint16_t IDs otherwise, compute compile-time group_offset<Group>(), and forward compare, equals, find, and decode (both pointer+len and string_view overloads) to the non-templated runtime."
+rationale = "Delivers a safe, ergonomic, zero-codegen compile-time interface with shared non-templated runtime code across multiple tables."
+verification = ["test"]
+test_types = ["normal", "robustness"]
+
+# ---------------------------------------------------------------------------
+# Design & Safety Constraints (CONs)
+# ---------------------------------------------------------------------------
+
+[[requirement]]
+id = "CON-STRTAB-001"
+level = "CON"
+title = "Zero heap, zero static RAM, zero exceptions/RTTI/vtables, and bounded acyclic stack"
+text = "The compiled runtime archive libmcu_strtab.a shall contain zero dynamic memory allocations, zero mutable global/static variables (.data == 0, .bss == 0), zero C++ exceptions, zero RTTI, zero virtual dispatch, zero class inheritance, zero .init_array entries, zero double-precision softfloat or libm calls, zero dynamic stack frames, and zero recursion."
+rationale = "Required for deterministic bare-metal flight software memory budgeting, reentrancy, and DO-178C / DO-332 compliance."
+verification = ["analysis", "inspection"]
+
+[[requirement]]
+id = "CON-STRTAB-002"
+level = "CON"
+title = "Strict alignment safety, MISRA C++:2023 structural discipline, and zero deactivated code"
+text = "All runtime operations shall execute cleanly on Cortex-M7 with CCR.DIV_0_TRP=1 and CCR.UNALIGN_TRP=1; all owned headers shall use strict #ifndef/#define/#endif include guards with zero #pragma/_Pragma directives, zero function-like macros, zero '#'/'##' macro operators, and zero undocumented conditional compilation directives."
+rationale = "Ensures portability across strict-alignment microcontrollers and clean compliance with sfwa/qa v0.3.0 MISRA structural and DO-178C deactivated-code audits."
+verification = ["analysis", "inspection"]

@@ -1,0 +1,7 @@
+# CMake package for an installed mcu_strtab. Provides target mcu_strtab::mcu_strtab.
+@PACKAGE_INIT@
+
+set(mcu_strtab_VERSION_PRERELEASE "@mcu_strtab_version_prerelease@")
+
+include("${CMAKE_CURRENT_LIST_DIR}/mcu_strtabTargets.cmake")
+check_required_components(mcu_strtab)

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://raw.githubusercontent.com/platformio/platformio-core/master/platformio/assets/schema/library.json",
+  "name": "mcu-strtab",
+  "version": "1.0.0-dev",
+  "description": "Compile-time dictionary-packed C++17 string table for bare-metal MCUs with automatic Flash-optimal encoding selection (RawPacked vs. ByteToken), O(log N) streaming lookup, UTF-8 safety, zero heap, and zero static RAM.",
+  "keywords": [
+    "string-table",
+    "compression",
+    "dictionary",
+    "constexpr",
+    "mavlink",
+    "dronecan",
+    "embedded",
+    "avionics",
+    "cpp17"
+  ],
+  "homepage": "https://github.com/sfwa/mcu-strtab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sfwa/mcu-strtab.git"
+  },
+  "authors": [
+    {
+      "name": "Ben Dyer",
+      "url": "https://github.com/sfwa",
+      "maintainer": true
+    }
+  ],
+  "license": "MIT",
+  "frameworks": "*",
+  "platforms": "*",
+  "headers": "mcu_strtab/strtab.hpp",
+  "build": {
+    "includeDir": "include",
+    "srcDir": "src",
+    "flags": [
+      "-std=c++17"
+    ]
+  },
+  "export": {
+    "include": [
+      "include/mcu_strtab/*",
+      "src/*",
+      "library.json",
+      "LICENSE",
+      "README.md"
+    ]
+  }
+}

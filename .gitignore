@@ -1,0 +1,13 @@
+build/
+build-*/
+.sfwa-qa-work/
+install/
+*.profraw
+*.profdata
+*.o
+*.a
+*.elf
+*.su
+*.ci
+.DS_Store
+compile_commands.json

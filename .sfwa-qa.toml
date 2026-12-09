@@ -1,0 +1,178 @@
+schema_version = 1
+
+[project]
+name = "sfwa/mcu-strtab"
+languages = ["c++17"]
+sources = [
+  "include/mcu_strtab/*.hpp",
+  "src/*.cpp",
+]
+exclude = []
+
+[build]
+cmake_args = [
+  "-DMCU_STRTAB_WARNINGS_AS_ERRORS=ON",
+]
+
+[coverage]
+enabled = true
+mode = "strict"
+toolchain = "clang"
+runner = "ctest"
+mcdc = true
+min_region = 100.0
+min_line = 100.0
+min_branch = 100.0
+min_mcdc = 100.0
+baseline = "docs/coverage_baseline.json"
+baseline_md = "docs/coverage_baseline.md"
+cmake_args = [
+  "-DMCU_STRTAB_BUILD_TESTS=ON",
+  "-DMCU_STRTAB_BUILD_EXAMPLES=OFF",
+  "-DMCU_STRTAB_BUILD_BENCHMARKS=OFF",
+]
+require_all_sources_mapped = true
+check_uninstantiated_templates = true
+
+[[coverage.configs]]
+name = "default"
+description = "Full host test suite covering RawPacked, ByteToken, Auto encoding/lookup, compile-time + runtime builder, and all robustness boundaries"
+cmake_args = []
+
+[misra]
+enabled = true
+mode = "strict"
+c_standard = "none"
+cpp_standard = "clang-tidy-safety"
+deviations = "docs/misra_deviations.toml"
+sync_clang_tidy = ".clang-tidy"
+fail_on_stale_deviations = true
+require_all_sources_analyzed = true
+cmake_args = [
+  "-DMCU_STRTAB_BUILD_TESTS=ON",
+  "-DMCU_STRTAB_BUILD_EXAMPLES=OFF",
+  "-DMCU_STRTAB_BUILD_BENCHMARKS=OFF",
+]
+
+[host_tests]
+[[host_tests.matrix]]
+name = "gcc-debug"
+compiler = "gcc"
+build_type = "Debug"
+cmake_args = ["-DMCU_STRTAB_BUILD_TESTS=ON", "-DMCU_STRTAB_BUILD_EXAMPLES=ON"]
+
+[[host_tests.matrix]]
+name = "gcc-release"
+compiler = "gcc"
+build_type = "Release"
+cmake_args = ["-DMCU_STRTAB_BUILD_TESTS=ON", "-DMCU_STRTAB_BUILD_EXAMPLES=ON"]
+
+[[host_tests.matrix]]
+name = "clang-debug"
+compiler = "clang"
+build_type = "Debug"
+cmake_args = ["-DMCU_STRTAB_BUILD_TESTS=ON", "-DMCU_STRTAB_BUILD_EXAMPLES=ON"]
+
+[[host_tests.matrix]]
+name = "clang-release"
+compiler = "clang"
+build_type = "Release"
+cmake_args = ["-DMCU_STRTAB_BUILD_TESTS=ON", "-DMCU_STRTAB_BUILD_EXAMPLES=ON"]
+
+[embedded]
+enabled = true
+name = "cortex-m7"
+c_compiler = "arm-none-eabi-gcc"
+cxx_compiler = "arm-none-eabi-g++"
+nm_tool = "arm-none-eabi-nm"
+c_flags = "-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard -O2 -DNDEBUG"
+cxx_flags = "-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard -O2 -DNDEBUG -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-tree-loop-distribute-patterns"
+cmake_args = [
+  "-DMCU_STRTAB_BUILD_TESTS=OFF",
+  "-DMCU_STRTAB_BUILD_EXAMPLES=OFF",
+  "-DMCU_STRTAB_BUILD_BENCHMARKS=OFF",
+]
+build_targets = ["mcu_strtab"]
+artifacts = ["libmcu_strtab.a"]
+forbidden_profiles = [
+  "zero-heap",
+  "no-exceptions",
+  "no-double-softfloat",
+  "no-libm",
+]
+
+[resources]
+enabled = true
+size_tool = "arm-none-eabi-size"
+readelf_tool = "arm-none-eabi-readelf"
+forbid_dynamic_stack = true
+forbid_recursion = true
+forbid_unbounded_calls = true
+max_function_stack_bytes = 256
+max_call_path_stack_bytes = 512
+max_data_bytes = 0
+max_bss_bytes = 0
+max_flash_bytes = 4096
+max_ram_bytes = 0
+
+[prequal]
+spdx_license = "MIT"
+safety_manual = "docs/safety_manual.md"
+spec_files = ["spec/**"]
+test_files = ["tests/**"]
+opr_safety_labels = ["safety-impact", "bug", "defect", "critical"]
+
+[trace]
+enabled = true
+specs = ["spec/reqs/*.toml"]
+test_files = ["tests/**/*.cpp"]
+test_exclude = ["tests/test_target_baremetal.cpp"]
+require_robustness_tests = true
+require_all_sources_traced = true
+require_all_tests_traced = true
+
+[target_test]
+enabled = true
+mode = "qemu_cortex_m"
+machine = "mps2-an500"
+cpu = "cortex-m7"
+c_flags = "-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard -O2 -DNDEBUG"
+cxx_flags = "-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard -O2 -DNDEBUG -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-tree-loop-distribute-patterns -ffunction-sections -fdata-sections"
+cmake_args = [
+  "-DMCU_STRTAB_BUILD_TESTS=OFF",
+  "-DMCU_STRTAB_BUILD_EXAMPLES=OFF",
+  "-DMCU_STRTAB_BUILD_BENCHMARKS=OFF",
+]
+library_targets = ["mcu_strtab"]
+include_dirs = ["include"]
+test_sources = ["tests/test_target_baremetal.cpp"]
+trap_div_zero = true
+trap_unaligned = true
+use_rdimon = true
+max_stack_hwm_bytes = 4096
+timeout_seconds = 60
+
+[coupling]
+enabled = true
+require_all_controls_covered = true
+forbid_mutable_globals = true
+cmake_args = [
+  "-DMCU_STRTAB_BUILD_TESTS=ON",
+  "-DMCU_STRTAB_BUILD_EXAMPLES=OFF",
+  "-DMCU_STRTAB_BUILD_BENCHMARKS=OFF",
+]
+
+[do332]
+enabled = true
+deactivated_code = "docs/deactivated_code.toml"
+forbid_rtti = true
+forbid_exceptions = true
+forbid_dynamic_cast = true
+forbid_multiple_inheritance = true
+forbid_init_array = true
+max_inheritance_depth = 0
+fail_on_undocumented_ifdefs = true
+fail_on_stale_deactivated = true
+
+[scorecard]
+default_dal = "A"

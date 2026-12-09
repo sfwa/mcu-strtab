@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+type: software
+message: "If you use this software, please cite it using the metadata from this file."
+title: "mcu-strtab"
+version: "1.0.0-dev"
+abstract: >-
+  Compile-time dictionary-packed C++17 string table library for bare-metal
+  microcontrollers with automatic total-Flash encoding selection (RawPacked vs.
+  ByteToken), O(log N) zero-allocation streaming wire comparison and lookup,
+  UTF-8 safety, zero heap allocation, and zero static RAM.
+authors:
+  - family-names: "Dyer"
+    given-names: "Ben"
+repository-code: "https://github.com/sfwa/mcu-strtab"
+url: "https://github.com/sfwa/mcu-strtab"
+license: MIT
+keywords:
+  - string-table
+  - dictionary-compression
+  - constexpr
+  - embedded
+  - avionics
+  - mavlink
+  - dronecan
+  - cortex-m
+  - cpp17

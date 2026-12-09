@@ -1,0 +1,4 @@
+name: sfwa_mcu_strtab
+build:
+  cmake: zephyr
+  kconfig: zephyr/Kconfig
