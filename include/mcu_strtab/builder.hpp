@@ -42,6 +42,7 @@ inline constexpr uint8_t kRawBypassLimit = 0x80U;
 inline constexpr uint8_t kModePrefixByte = 0x80U;
 inline constexpr uint8_t kTokenBaseByte = 0x81U;
 inline constexpr uint8_t kEscapeByte = 0x7FU;
+inline constexpr uint8_t kNoToken = 0xFFU;
 
 // Compile-time scratch dictionary built by build_dictionary().
 struct ScratchDict {
@@ -49,11 +50,11 @@ struct ScratchDict {
     std::array<char, kMaxTokenLen> chars{};
     uint8_t len = 0U;
     uint16_t usage = 0U;
-    int8_t next_same_first = -1;
+    uint8_t next_same_first = kNoToken;
   };
 
   std::array<Entry, kMaxTokens> entries{};
-  std::array<int8_t, 128U> head_by_first{};
+  std::array<uint8_t, 128U> head_by_first{};
   size_t count = 0U;
 };
 
@@ -143,15 +144,15 @@ inline constexpr int cmp_sv(std::string_view a, std::string_view b) noexcept {
 // @implements REQ-STRTAB-LLR-010
 inline constexpr void rebuild_first_index(ScratchDict& dict) noexcept {
   for (size_t c = 0U; c < 128U; ++c) {
-    dict.head_by_first[c] = -1;
+    dict.head_by_first[c] = kNoToken;
   }
   for (size_t idx = dict.count; idx > 0U; --idx) {
     const size_t t = idx - 1U;
-    dict.entries[t].next_same_first = -1;
+    dict.entries[t].next_same_first = kNoToken;
     const uint8_t c0 = static_cast<uint8_t>(dict.entries[t].chars[0]);
     if (c0 < 128U) {
       dict.entries[t].next_same_first = dict.head_by_first[c0];
-      dict.head_by_first[c0] = static_cast<int8_t>(t);
+      dict.head_by_first[c0] = static_cast<uint8_t>(t);
     }
   }
 }
@@ -179,7 +180,7 @@ inline constexpr DpResult dp_encode_one(std::string_view s,
   uint16_t* const cost = cost_arr.data();
   int16_t* const choice = choice_arr.data();
   const ScratchDict::Entry* const entries = dict.entries.data();
-  const int8_t* const heads = dict.head_by_first.data();
+  const uint8_t* const heads = dict.head_by_first.data();
   const char* const s_data = s.data();
   cost[n] = 0U;
 
@@ -191,7 +192,7 @@ inline constexpr DpResult dp_encode_one(std::string_view s,
     int16_t best_t = -1;
 
     if (b < 128U) {
-      for (int8_t t = heads[b]; t >= 0;
+      for (uint8_t t = heads[b]; t != kNoToken;
            t = entries[static_cast<size_t>(t)].next_same_first) {
         const ScratchDict::Entry& de = entries[static_cast<size_t>(t)];
         const size_t tlen = static_cast<size_t>(de.len);

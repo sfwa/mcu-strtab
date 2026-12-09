@@ -9,9 +9,9 @@
   "statement_policy": "per-instantiation",
   "branch_policy": "per-instantiation",
   "mcdc_policy": "per-instantiation",
-  "git_commit": null,
-  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
-  "llvm_cov": "Apple LLVM version 21.0.0",
+  "git_commit": "597c913",
+  "compiler": "Ubuntu clang version 20.1.2 (0ubuntu1~24.04.3)",
+  "llvm_cov": "Ubuntu LLVM version 20.1.2",
   "primary_config": "default",
   "configs": {
     "default": {
