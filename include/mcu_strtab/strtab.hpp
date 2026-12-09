@@ -291,6 +291,21 @@ inline constexpr auto build_table_index() noexcept {
   }
 }
 
+template <Encoding ResolvedEnc, uint16_t Count, uint16_t DictTokens,
+          typename StorageT>
+inline constexpr auto make_table_view(const StorageT& storage) noexcept {
+  if constexpr (ResolvedEnc == Encoding::RawPacked) {
+    return RawTableView{storage.data.data(), storage.offsets.data(), Count};
+  } else {
+    return ByteTokenTableView{storage.dict_chars.data(),
+                              storage.dict_offsets.data(),
+                              storage.str_data.data(),
+                              storage.str_offsets.data(),
+                              DictTokens,
+                              Count};
+  }
+}
+
 }  // namespace detail
 
 // Compile-time merged, immutable string table backed strictly by .rodata.
@@ -349,17 +364,9 @@ class CompiledStringTable {
   static constexpr auto kIndex =
       detail::build_table_index<kLookup, kTotalCount, IdT, Groups...>();
 
-  static auto make_view() noexcept {
-    if constexpr (kEncoding == Encoding::RawPacked) {
-      return RawTableView{kStorage.data.data(), kStorage.offsets.data(),
-                          kCount};
-    } else {
-      return ByteTokenTableView{
-          kStorage.dict_chars.data(),         kStorage.dict_offsets.data(),
-          kStorage.str_data.data(),           kStorage.str_offsets.data(),
-          static_cast<uint16_t>(kDictTokens), kCount};
-    }
-  }
+  static constexpr auto kView =
+      detail::make_table_view<kEncoding, kCount,
+                              static_cast<uint16_t>(kDictTokens)>(kStorage);
 
  public:
   // Compile-time base ID of a registered group within this merged table.
@@ -374,9 +381,9 @@ class CompiledStringTable {
   // `wire[0..wire_len)`.
   static int compare(uint16_t id, const char* wire, size_t wire_len) noexcept {
     if constexpr (kEncoding == Encoding::RawPacked) {
-      return raw_compare(make_view(), id, wire, wire_len);
+      return raw_compare(kView, id, wire, wire_len);
     } else {
-      return byte_token_compare(make_view(), id, wire, wire_len);
+      return byte_token_compare(kView, id, wire, wire_len);
     }
   }
 
@@ -387,9 +394,9 @@ class CompiledStringTable {
   // Zero-allocation equality check of entry `id` against `wire[0..wire_len)`.
   static bool equals(uint16_t id, const char* wire, size_t wire_len) noexcept {
     if constexpr (kEncoding == Encoding::RawPacked) {
-      return raw_equals(make_view(), id, wire, wire_len);
+      return raw_equals(kView, id, wire, wire_len);
     } else {
-      return byte_token_equals(make_view(), id, wire, wire_len);
+      return byte_token_equals(kView, id, wire, wire_len);
     }
   }
 
@@ -401,21 +408,19 @@ class CompiledStringTable {
   // kNotFound (0xFFFF) if absent.
   static uint16_t find(const char* wire, size_t wire_len) noexcept {
     if constexpr (kLookup == Lookup::Linear) {
-      return find_linear(make_view(), wire, wire_len);
+      return find_linear(kView, wire, wire_len);
     } else if constexpr (kLookup == Lookup::LexBinary) {
       if constexpr (sizeof(IdT) == 1U) {
-        return find_lex_binary_u8(make_view(), kIndex.ids.data(), wire,
-                                  wire_len);
+        return find_lex_binary_u8(kView, kIndex.ids.data(), wire, wire_len);
       } else {
-        return find_lex_binary_u16(make_view(), kIndex.ids.data(), wire,
-                                   wire_len);
+        return find_lex_binary_u16(kView, kIndex.ids.data(), wire, wire_len);
       }
     } else {
       if constexpr (sizeof(IdT) == 1U) {
-        return find_hash_binary_u8(make_view(), kIndex.hashes.data(),
+        return find_hash_binary_u8(kView, kIndex.hashes.data(),
                                    kIndex.ids.data(), wire, wire_len);
       } else {
-        return find_hash_binary_u16(make_view(), kIndex.hashes.data(),
+        return find_hash_binary_u16(kView, kIndex.hashes.data(),
                                     kIndex.ids.data(), wire, wire_len);
       }
     }
@@ -429,9 +434,9 @@ class CompiledStringTable {
   // out != nullptr && out_cap > 0). Returns the full decoded string length.
   static size_t decode(uint16_t id, char* out, size_t out_cap) noexcept {
     if constexpr (kEncoding == Encoding::RawPacked) {
-      return raw_decode(make_view(), id, out, out_cap);
+      return raw_decode(kView, id, out, out_cap);
     } else {
-      return byte_token_decode(make_view(), id, out, out_cap);
+      return byte_token_decode(kView, id, out, out_cap);
     }
   }
 };

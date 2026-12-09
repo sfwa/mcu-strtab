@@ -9,7 +9,7 @@
   "statement_policy": "per-instantiation",
   "branch_policy": "per-instantiation",
   "mcdc_policy": "per-instantiation",
-  "git_commit": "597c913",
+  "git_commit": "5b45d43",
   "compiler": "Ubuntu clang version 20.1.2 (0ubuntu1~24.04.3)",
   "llvm_cov": "Ubuntu LLVM version 20.1.2",
   "primary_config": "default",
@@ -20,8 +20,8 @@
       "ldflags": [],
       "totals": {
         "regions": {
-          "count": 1067,
-          "covered": 1067,
+          "count": 1055,
+          "covered": 1055,
           "missed": 0,
           "percent": 100.0
         },
@@ -32,14 +32,14 @@
           "percent": 100.0
         },
         "instantiations": {
-          "count": 256,
-          "covered": 256,
+          "count": 250,
+          "covered": 250,
           "missed": 0,
           "percent": 100.0
         },
         "lines": {
-          "count": 2158,
-          "covered": 2158,
+          "count": 2119,
+          "covered": 2119,
           "missed": 0,
           "percent": 100.0
         },
@@ -150,8 +150,8 @@
         {
           "file": "include/mcu_strtab/strtab.hpp",
           "regions": {
-            "count": 395,
-            "covered": 395,
+            "count": 383,
+            "covered": 383,
             "missed": 0,
             "percent": 100.0
           },
@@ -162,14 +162,14 @@
             "percent": 100.0
           },
           "instantiations": {
-            "count": 198,
-            "covered": 198,
+            "count": 192,
+            "covered": 192,
             "missed": 0,
             "percent": 100.0
           },
           "lines": {
-            "count": 1187,
-            "covered": 1187,
+            "count": 1148,
+            "covered": 1148,
             "missed": 0,
             "percent": 100.0
           },

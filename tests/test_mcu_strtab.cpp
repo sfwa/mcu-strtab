@@ -92,7 +92,11 @@ void verify_compiled_table(
   const auto rt_storage = mcu_strtab::detail::build_table_storage<
       Table::kEncoding, Table::kCount, Table::kDictTokens,
       Table::kDictCharBytes, Table::kEncodedBytes, Groups...>();
-  (void)rt_storage;
+  const auto rt_view =
+      mcu_strtab::detail::make_table_view<Table::kEncoding, Table::kCount,
+                                          static_cast<uint16_t>(
+                                              Table::kDictTokens)>(rt_storage);
+  CHECK(rt_view.count == Table::kCount);
 
   using IdT = std::conditional_t<(Table::kCount <= 255U), uint8_t, uint16_t>;
   const auto rt_index =
