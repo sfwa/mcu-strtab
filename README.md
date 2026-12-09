@@ -125,31 +125,35 @@ Byte-aligned Smaz2/BPE-style dictionary encoding mined at compile time via three
 
 ## Cortex-M7 & Cortex-M4F benchmarks
 
-Measured with [`sfwa/mcu-bench`](https://github.com/sfwa/mcu-bench) under QEMU TCG cycle counting on a realistic 220-parameter flight-controller registry (`tests/airside_test_schema.hpp`, 9 subsystem groups, `2,481 B` raw string characters, `0` FP / `0` div instructions, `204 B` runtime stack HWM):
+Measured with [`sfwa/mcu-bench`](https://github.com/sfwa/mcu-bench) under QEMU TCG cycle counting (`arm-none-eabi-g++` 14.3.1 `-O2`, [`benchmarks/bench_mcu_strtab.cpp`](benchmarks/bench_mcu_strtab.cpp)) on a realistic 220-parameter flight-controller registry (`tests/airside_test_schema.hpp`, 9 subsystem groups, `2,481 B` raw string characters, `0` FP / `0` div instructions, `180 B` runtime stack HWM), compared against a plain NUL-terminated `const char* const[220]` array (`32`-bit ARM pointer width):
 
 ### Storage footprint (220 parameters)
 
-| Configuration | `.rodata` | Dictionary tokens | Raw bypasses | Savings vs. `RawPacked + LexBinary` |
+| Configuration | `.rodata` | Dictionary tokens | Raw bypasses | Delta vs. `Plain const char*[]` |
 | --- | ---: | ---: | ---: | ---: |
-| `RawPacked + Linear` | `2,923 B` | 0 | 220 | `-220 B` |
-| `RawPacked + LexBinary` | `3,143 B` | 0 | 220 | baseline |
-| `RawPacked + HashBinary` | `4,023 B` | 0 | 220 | `+880 B` |
-| `ByteToken + Linear` | `1,886 B` | 49 | 14 | **`-1,257 B` (`-40.0%`)** |
-| **`ByteToken + LexBinary` (`AutoStringTable`)** | **`2,106 B`** | **49** | **14** | **`-1,037 B` (`-33.0%`)** |
-| `ByteToken + HashBinary` | `2,986 B` | 49 | 14 | `-157 B` (`-5.0%`) |
+| `Plain const char*[]`<sup>1</sup> | `3,581 B` | — | 220 | baseline |
+| `RawPacked + Linear` | `2,923 B` | 0 | 220 | `-658 B` (`-18.4%`) |
+| `RawPacked + LexBinary` | `3,143 B` | 0 | 220 | `-438 B` (`-12.2%`) |
+| `RawPacked + HashBinary` | `4,023 B` | 0 | 220 | `+442 B` (`+12.3%`) |
+| `ByteToken + Linear` | `1,874 B` | 54 | 4 | **`-1,707 B` (`-47.7%`)** |
+| **`ByteToken + LexBinary` (`AutoStringTable`)** | **`2,094 B`** | **54** | **4** | **`-1,487 B` (`-41.5%`)** |
+| `ByteToken + HashBinary` | `2,974 B` | 54 | 4 | `-607 B` (`-17.0%`) |
+
+<sup>1</sup> Unpadded `.rodata.str1.1` string pool (`2,701 B` chars+NUL) + `880 B` 4-byte pointers (measured at `-Os`). At `-O2`, ARM GCC emits 4-byte-aligned `.rodata.str1.4` (`3,006 B`), adding `+305 B` (`3,886 B` total), whereas `mcu_strtab` packs into byte-aligned `uint8_t[]` with `0 B` alignment padding at both `-Os` and `-O2`.
 
 ### Latency (220 parameters, single-query averages from 8-probe suites)
 
 | Configuration | M7 @ 480 MHz `find` hit | M7 @ 480 MHz `find` miss | M4F @ 168 MHz `find` hit | M4F @ 168 MHz `find` miss |
 | --- | ---: | ---: | ---: | ---: |
-| `RawPacked + Linear` | `12.46 µs` | `21.21 µs` | `48.77 µs` | `86.34 µs` |
-| `RawPacked + LexBinary` | `1.59 µs` | `1.23 µs` | `5.15 µs` | `4.23 µs` |
-| `RawPacked + HashBinary` | `0.65 µs` | `0.33 µs` | `2.44 µs` | `1.38 µs` |
-| `ByteToken + Linear` | `20.73 µs` | `36.14 µs` | `83.84 µs` | `151.36 µs` |
-| **`ByteToken + LexBinary` (`AutoStringTable`)** | **`2.26 µs`** | **`1.77 µs`** | **`8.42 µs`** | **`6.82 µs`** |
-| `ByteToken + HashBinary` | `0.85 µs` | `0.35 µs` | `3.17 µs` | `1.42 µs` |
+| `Plain const char*[]` | `7.58 µs` | `11.57 µs` | `32.81 µs` | `54.74 µs` |
+| `RawPacked + Linear` | `12.45 µs` | `21.21 µs` | `48.73 µs` | `86.29 µs` |
+| `RawPacked + LexBinary` | `1.59 µs` | `1.23 µs` | `5.10 µs` | `4.18 µs` |
+| `RawPacked + HashBinary` | `0.65 µs` | `0.32 µs` | `2.39 µs` | `1.33 µs` |
+| `ByteToken + Linear` | `20.72 µs` | `36.13 µs` | `83.75 µs` | `151.27 µs` |
+| **`ByteToken + LexBinary` (`AutoStringTable`)** | **`2.24 µs`** | **`1.76 µs`** | **`8.33 µs`** | **`6.73 µs`** |
+| `ByteToken + HashBinary` | `0.84 µs` | `0.33 µs` | `3.08 µs` | `1.33 µs` |
 
-Single-entry `equals()` takes `0.33 µs` (`RawPacked`) / `0.52 µs` (`ByteToken`) on Cortex-M7 @ 480 MHz (`1.24 µs` / `1.96 µs` on M4F @ 168 MHz). Full 220-parameter `decode()` enumeration takes `55.0 µs` (`RawPacked`) / `114.7 µs` (`ByteToken`) on Cortex-M7 @ 480 MHz (`221.1 µs` / `402.8 µs` on M4F @ 168 MHz).
+Single-entry `equals()` takes `0.30 µs` (`Plain const char*[]`) / `0.32 µs` (`RawPacked`) / `0.51 µs` (`ByteToken`) on Cortex-M7 @ 480 MHz (`1.10 µs` / `1.19 µs` / `1.89 µs` on M4F @ 168 MHz). Full 220-parameter bounded-copy `decode()` enumeration takes `48.1 µs` (`Plain const char*[]`, or zero-copy pointer read when no output buffer is needed) / `52.7 µs` (`RawPacked`) / `111.0 µs` (`ByteToken`) on Cortex-M7 @ 480 MHz (`170.9 µs` / `211.9 µs` / `383.2 µs` on M4F @ 168 MHz).
 
 ### Runtime archive footprint (`libmcu_strtab.a`, Cortex-M7 `-O2`)
 
